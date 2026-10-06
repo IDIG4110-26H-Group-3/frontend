@@ -1,0 +1,29 @@
+/* Design tokens taken from the team's UI mockup (smart-home-ui-mockup.html). */
+:root {
+  --cream: #fffce1;
+  --cream-dim: #fff7d6;
+  --peach-light: #ffddb0;
+  --peach: #ffbe91;
+  --peach-deep: #f5a870;
+  --sky: #cfebff;
+  --sky-deep: #a9d7f5;
+  --ink: #3a2e25;
+  --ink-soft: #6f5f51; /* slightly darker than mockup for WCAG AA contrast */
+  --ink-faint: #a39482;
+  --white: #ffffff;
+  --danger: #c4513b;
+  --danger-bg: #fbe1dc;
+  --warning: #a86f12;
+  --warning-bg: #fbefd4;
+  --success: #3d8559;
+  --success-bg: #dff0e4;
+  --info: #2a6f94;
+
+  --radius-lg: 18px;
+  --radius-md: 12px;
+  --radius-sm: 8px;
+  --shadow: 0 1px 2px rgba(58, 46, 37, 0.06), 0 8px 24px -12px rgba(58, 46, 37, 0.18);
+
+  --font-display: "Manrope", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+}

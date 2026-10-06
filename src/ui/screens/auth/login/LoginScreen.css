@@ -1,0 +1,6 @@
+.login-page { min-height: 100%; display: flex; align-items: center; justify-content: center; padding: 24px; background: var(--peach-light); }
+.login-card { background: var(--white); border-radius: var(--radius-lg); padding: 28px; width: min(380px, 100%); box-shadow: var(--shadow); }
+.login-card .brand { padding: 0; margin-bottom: 18px; }
+.login-card h1 { font-size: 20px; margin: 0 0 18px; font-weight: 800; }
+.login-submit { width: 100%; justify-content: center; margin-top: 4px; padding: 11px; }
+.login-hint { margin: 14px 0 0; line-height: 1.45; }
