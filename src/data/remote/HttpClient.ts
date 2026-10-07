@@ -8,26 +8,87 @@ type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
  * Thin wrapper around fetch – the React counterpart of IHost's RetrofitClient.
  * Adds the base URL from ConnectionManager, the auth header, a timeout,
  * and turns failures into AppError.
+ *
+ * @remarks
+ * Every method below can reject with an {@link AppError}:
+ *
+ * - `NETWORK` – no backend reachable, network failure or timeout
+ * - `UNAUTHORIZED` – 401; the token is cleared and session listeners are notified
+ * - `NOT_FOUND` – 404
+ * - `VALIDATION` – 400 or 422, with the backend's `message` text
+ * - `SERVER` – any other non-2xx status
  */
 export class HttpClient {
+  /**
+   * @param connection - Supplies the active base URL (local or cloud).
+   * @param tokens - Supplies the bearer token for the `Authorization` header.
+   * @param timeoutMs - How long to wait before a request is aborted.
+   */
   constructor(
     private readonly connection: ConnectionManager,
     private readonly tokens: TokenStore,
     private readonly timeoutMs: number,
   ) {}
 
+  /**
+   * Sends a `GET` request.
+   *
+   * @typeParam T - Expected shape of the JSON response.
+   * @param path - Path relative to the base URL, e.g. `/devices`.
+   * @returns The parsed JSON body, or `undefined` for an empty or 204 response.
+   * @throws {@link AppError} when the request fails (see the class remarks).
+   */
   get<T>(path: string): Promise<T> {
     return this.request<T>("GET", path);
   }
+
+  /**
+   * Sends a `POST` request.
+   *
+   * @typeParam T - Expected shape of the JSON response.
+   * @param path - Path relative to the base URL.
+   * @param body - Sent as JSON. Leave out to send no body.
+   * @returns The parsed JSON body, or `undefined` for an empty or 204 response.
+   * @throws {@link AppError} when the request fails (see the class remarks).
+   */
   post<T>(path: string, body?: unknown): Promise<T> {
     return this.request<T>("POST", path, body);
   }
+
+  /**
+   * Sends a `PUT` request.
+   *
+   * @typeParam T - Expected shape of the JSON response.
+   * @param path - Path relative to the base URL.
+   * @param body - Sent as JSON. Leave out to send no body.
+   * @returns The parsed JSON body, or `undefined` for an empty or 204 response.
+   * @throws {@link AppError} when the request fails (see the class remarks).
+   */
   put<T>(path: string, body?: unknown): Promise<T> {
     return this.request<T>("PUT", path, body);
   }
+
+  /**
+   * Sends a `PATCH` request.
+   *
+   * @typeParam T - Expected shape of the JSON response.
+   * @param path - Path relative to the base URL.
+   * @param body - Sent as JSON. Leave out to send no body.
+   * @returns The parsed JSON body, or `undefined` for an empty or 204 response.
+   * @throws {@link AppError} when the request fails (see the class remarks).
+   */
   patch<T>(path: string, body?: unknown): Promise<T> {
     return this.request<T>("PATCH", path, body);
   }
+
+  /**
+   * Sends a `DELETE` request.
+   *
+   * @typeParam T - Expected shape of the JSON response. Defaults to `void`.
+   * @param path - Path relative to the base URL.
+   * @returns The parsed JSON body, or `undefined` for an empty or 204 response.
+   * @throws {@link AppError} when the request fails (see the class remarks).
+   */
   delete<T = void>(path: string): Promise<T> {
     return this.request<T>("DELETE", path);
   }

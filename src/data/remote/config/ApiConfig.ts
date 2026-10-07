@@ -21,6 +21,14 @@ function clean(url: string | undefined): string | null {
   return trimmed.length > 0 ? trimmed : null;
 }
 
+/**
+ * Builds the API configuration from Vite env variables.
+ *
+ * @param env - Variables to read. Defaults to `import.meta.env`; tests pass a plain object.
+ * @returns The configuration. Mock mode is on unless `VITE_USE_MOCK` is
+ * `"false"`. Blank URLs become `null` and trailing slashes are removed.
+ * Timeouts default to 1500 ms (local probe) and 8000 ms (requests).
+ */
 export function readApiConfig(env: Record<string, string | undefined> = import.meta.env): ApiConfig {
   return {
     useMock: (env.VITE_USE_MOCK ?? "true").toLowerCase() === "true",

@@ -5,13 +5,13 @@ import type { RuleDto } from "../model/dto/RuleDto";
 import type { UserDto } from "../model/dto/UserDto";
 import type { AnalyticsSummaryDto } from "../model/dto/AnalyticsDto";
 
+const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
+
 /**
  * In-memory data for the emulated backend. The values mirror the UI mockup
  * so the prototype looks like the report figures out of the box.
  * Everything here is stored in backend (DTO) format.
  */
-const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
-
 export interface MockDatabase {
   user: UserDto;
   house: HouseStatusDto;
@@ -25,6 +25,11 @@ export interface MockDatabase {
   nextId: number;
 }
 
+/**
+ * Creates a fresh copy of the sample data.
+ *
+ * @returns A new database. Timestamps are relative to now, e.g. "2 minutes ago".
+ */
 export function createMockDatabase(): MockDatabase {
   return {
     nextId: 100,

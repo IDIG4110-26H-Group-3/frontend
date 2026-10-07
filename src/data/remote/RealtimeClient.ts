@@ -3,10 +3,17 @@ import type { ConnectionManager } from "./ConnectionManager";
 import type { TokenStore } from "./TokenStore";
 import { ApiEndpoints } from "./config/ApiEndpoints";
 
+/** Callback that receives every realtime message. */
 export type RealtimeListener = (message: RealtimeMessageDto) => void;
 
 /** Anything that can push live updates: real SSE client or the emulator. */
 export interface RealtimeSource {
+  /**
+   * Starts receiving realtime messages.
+   *
+   * @param listener - Called once for every message, of any type.
+   * @returns A function that stops the subscription.
+   */
   subscribe(listener: RealtimeListener): () => void;
 }
 
@@ -27,11 +34,27 @@ export class SseRealtimeClient implements RealtimeSource {
   private retryDelayMs = 1000;
   private unsubscribeConnection: (() => void) | null = null;
 
+  /**
+   * @param connection - Supplies the active base URL. A change reconnects the stream.
+   * @param tokens - Supplies the token sent as `?token=`.
+   */
   constructor(
     private readonly connection: ConnectionManager,
     private readonly tokens: TokenStore,
   ) {}
 
+  /**
+   * Starts receiving realtime messages. The first subscriber opens the
+   * connection and removing the last one closes it.
+   *
+   * @remarks
+   * Nothing is received while there is no active backend or no token. If the
+   * stream drops, it reconnects with backoff (1 s, doubling up to 30 s).
+   * Messages that aren't valid JSON are logged and skipped.
+   *
+   * @param listener - Called once for every message, of any type.
+   * @returns A function that stops the subscription.
+   */
   subscribe(listener: RealtimeListener): () => void {
     this.listeners.add(listener);
     if (this.listeners.size === 1) this.open();

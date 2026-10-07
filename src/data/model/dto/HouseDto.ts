@@ -1,5 +1,6 @@
 import type { ActivityEntry, ActivityTone, HouseMode, HouseStatus } from "../domain/House";
 
+/** House status as sent by the backend. */
 export interface HouseStatusDto {
   address: string;
   mode: string;
@@ -8,6 +9,7 @@ export interface HouseStatusDto {
   entrySensorsTotal: number;
 }
 
+/** One activity feed entry as sent by the backend. */
 export interface ActivityEntryDto {
   id: string;
   text: string;
@@ -15,6 +17,7 @@ export interface ActivityEntryDto {
   timestamp: string;
 }
 
+/** Body of `PUT /house/mode`. */
 export interface UpdateHouseModeRequest {
   mode: HouseMode;
 }
@@ -25,6 +28,12 @@ function modeOf(value: string): HouseMode {
 
 const TONES: ActivityTone[] = ["danger", "warning", "success", "info"];
 
+/**
+ * Converts the house status from the backend into the domain model.
+ *
+ * @param dto - Status JSON from the backend.
+ * @returns The house status. Unknown `mode` values become `HOME`.
+ */
 export function toHouseStatus(dto: HouseStatusDto): HouseStatus {
   return {
     address: dto.address,
@@ -35,6 +44,13 @@ export function toHouseStatus(dto: HouseStatusDto): HouseStatus {
   };
 }
 
+/**
+ * Converts an activity feed entry from the backend into the domain model.
+ *
+ * @param dto - Activity JSON from the backend.
+ * @returns The entry with `timestamp` parsed to a `Date`. `tone` is matched
+ * case-insensitively, and unknown values become `info`.
+ */
 export function toActivityEntry(dto: ActivityEntryDto): ActivityEntry {
   const tone = dto.tone.toLowerCase() as ActivityTone;
   return {

@@ -10,17 +10,28 @@ import type { MockRealtime } from "./MockApis";
 export class SensorEmulator {
   private timer: ReturnType<typeof setInterval> | null = null;
 
+  /**
+   * @param db - The emulated data. Readings are written straight into it.
+   * @param realtime - Where the changes are pushed.
+   * @param intervalMs - Time between updates. Defaults to 8 seconds.
+   */
   constructor(
     private readonly db: MockDatabase,
     private readonly realtime: MockRealtime,
     private readonly intervalMs = 8000,
   ) {}
 
+  /**
+   * Starts the updates. On each one, every online and switched-on climate
+   * sensor gets a new reading, and there is a 30 % chance a motion light
+   * reports motion. Calling it again while running has no effect.
+   */
   start(): void {
     if (this.timer) return;
     this.timer = setInterval(() => this.tick(), this.intervalMs);
   }
 
+  /** Stops the updates started by {@link SensorEmulator.start}. */
   stop(): void {
     if (this.timer) clearInterval(this.timer);
     this.timer = null;

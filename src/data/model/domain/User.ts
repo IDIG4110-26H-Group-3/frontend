@@ -14,6 +14,17 @@ export const ROLE_LABELS: Record<UserRole, string> = {
   GUEST: "Guest",
 };
 
+/**
+ * Builds the initials shown in the user's avatar.
+ *
+ * @param name - Full name, e.g. `"Navn Navnsen"`.
+ * @returns Up to two upper-case initials, e.g. `"NN"`. Empty if `name` is blank.
+ *
+ * @example
+ * ```ts
+ * initialsOf("ada lovelace byron"); // "AL"
+ * ```
+ */
 export function initialsOf(name: string): string {
   return name
     .split(/\s+/)

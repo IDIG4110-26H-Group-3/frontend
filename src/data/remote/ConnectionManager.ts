@@ -12,8 +12,10 @@ import { ApiEndpoints } from "./config/ApiEndpoints";
  */
 export type ConnectionMode = "CHECKING" | "LOCAL" | "CLOUD" | "OFFLINE" | "EMULATED";
 
+/** Result of the latest backend check. */
 export interface ConnectionState {
   mode: ConnectionMode;
+  /** Base URL of the active backend, or `null` when offline or still checking. */
   baseUrl: string | null;
   lastCheckedAt: Date | null;
 }
@@ -26,20 +28,32 @@ type FetchFn = typeof fetch;
  * Repositories and ViewModels never need to know which one is active.
  */
 export class ConnectionManager {
+  /** Observable connection state. The sidebar subscribes to show the current mode. */
   readonly state = new StateStore<ConnectionState>({ mode: "CHECKING", baseUrl: null, lastCheckedAt: null });
   private timer: ReturnType<typeof setInterval> | null = null;
   private inFlight: Promise<ConnectionState> | null = null;
 
+  /**
+   * @param config - Backend URLs and timeouts.
+   * @param fetchFn - `fetch` implementation. Tests pass a fake here.
+   */
   constructor(
     private readonly config: ApiConfig,
     private readonly fetchFn: FetchFn = (...args) => fetch(...args),
   ) {}
 
+  /** Base URL of the active backend, or `null` if none has been found yet. */
   get baseUrl(): string | null {
     return this.state.value.baseUrl;
   }
 
-  /** Probe backends and pick the best one. Concurrent calls share one probe. */
+  /**
+   * Probes the backends and picks the best one: local first, then cloud.
+   * Concurrent calls share one probe.
+   *
+   * @returns The new state, which is also published on {@link ConnectionManager.state}.
+   * Never rejects; when no backend answers, the mode is `OFFLINE`.
+   */
   resolve(): Promise<ConnectionState> {
     if (!this.inFlight) {
       this.inFlight = this.probe().finally(() => {
@@ -49,7 +63,11 @@ export class ConnectionManager {
     return this.inFlight;
   }
 
-  /** Re-check periodically, e.g. when the user walks in or out of the house. */
+  /**
+   * Probes now, then again every {@link ApiConfig.reconnectIntervalMs}, so the
+   * app switches backend when the user walks in or out of the house.
+   * Calling it again while running has no extra effect.
+   */
   start(): void {
     void this.resolve();
     if (this.timer === null) {
@@ -57,12 +75,16 @@ export class ConnectionManager {
     }
   }
 
+  /** Stops the periodic checks started by {@link ConnectionManager.start}. */
   stop(): void {
     if (this.timer !== null) clearInterval(this.timer);
     this.timer = null;
   }
 
-  /** Called by HttpClient after a network failure so we can switch backend. */
+  /**
+   * Starts a new probe right away. Called by `HttpClient` and the realtime
+   * client after a network failure, so the app can switch backend quickly.
+   */
   reportNetworkFailure(): void {
     void this.resolve();
   }
