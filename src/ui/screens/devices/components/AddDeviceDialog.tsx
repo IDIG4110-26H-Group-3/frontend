@@ -1,59 +1,121 @@
 import { useState, type FormEvent } from "react";
-import { DEVICE_TYPE_LABELS, type DeviceType, type NewDevice } from "@/data/model/domain/Device";
+import { DEVICE_TYPE_LABELS, type AvailableDevice, type NewDevice } from "@/data/model/domain/Device";
 import type { Room } from "@/data/model/domain/Room";
 import { Dialog } from "../../../components/common/Dialog";
-
-const TYPES = Object.keys(DEVICE_TYPE_LABELS) as DeviceType[];
+import { Icon } from "../../../components/common/Icon";
+import { DEVICE_ICON } from "../../../components/common/deviceIcon";
 
 export function AddDeviceDialog({
   rooms,
+  availableDevices,
+  isLoadingAvailable,
+  availableError,
   isSaving,
   errorMessage,
+  onRefresh,
   onCancel,
   onSubmit,
 }: {
   rooms: Room[];
+  availableDevices: AvailableDevice[];
+  isLoadingAvailable: boolean;
+  availableError: string | null;
   isSaving: boolean;
   errorMessage: string | null;
+  onRefresh: () => void;
   onCancel: () => void;
   onSubmit: (input: NewDevice) => void;
 }) {
+  const [networkId, setNetworkId] = useState<string | null>(null);
   const [name, setName] = useState("");
-  const [type, setType] = useState<DeviceType>("MOTION_LIGHT");
   const [roomId, setRoomId] = useState(rooms[0]?.id ?? "");
+
+  // A refresh can drop the picked device (e.g. someone else registered it).
+  const selected = availableDevices.find((d) => d.networkId === networkId) ?? null;
+
+  const pick = (device: AvailableDevice) => {
+    setNetworkId(device.networkId);
+    setName(device.name);
+  };
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    onSubmit({ name, type, roomId });
+    onSubmit({ networkId: selected?.networkId ?? "", name, roomId });
   };
 
   return (
     <Dialog title="Add device" onClose={onCancel}>
       <form onSubmit={submit} noValidate>
-        <label className="field">
-          Name
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Bedroom motion light" />
-        </label>
-        <label className="field">
-          Type
-          <select value={type} onChange={(e) => setType(e.target.value as DeviceType)}>
-            {TYPES.map((t) => (
-              <option key={t} value={t}>
-                {DEVICE_TYPE_LABELS[t]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="field">
-          Room
-          <select value={roomId} onChange={(e) => setRoomId(e.target.value)}>
-            {rooms.map((room) => (
-              <option key={room.id} value={room.id}>
-                {room.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <fieldset className="network-field" aria-busy={isLoadingAvailable}>
+          <legend className="network-head">
+            <span>Found on your network</span>
+            <button type="button" className="mini-btn" onClick={onRefresh} disabled={isLoadingAvailable}>
+              {isLoadingAvailable ? "Searching…" : "Refresh"}
+            </button>
+          </legend>
+
+          {availableError ? (
+            <div className="banner" role="alert">
+              {availableError}
+            </div>
+          ) : isLoadingAvailable && availableDevices.length === 0 ? (
+            <div className="network-empty">
+              <div className="spinner" aria-hidden="true" />
+              Searching for devices…
+            </div>
+          ) : availableDevices.length === 0 ? (
+            <div className="network-empty">
+              No new devices found. Check that the device is switched on and connected to the home network, then refresh.
+            </div>
+          ) : (
+            <div className="network-list">
+              {availableDevices.map((device) => (
+                <label
+                  key={device.networkId}
+                  className={`network-item${device.networkId === selected?.networkId ? " selected" : ""}`}
+                >
+                  <input
+                    type="radio"
+                    name="network-device"
+                    value={device.networkId}
+                    checked={device.networkId === selected?.networkId}
+                    onChange={() => pick(device)}
+                  />
+                  <span className="device-icon">
+                    <Icon name={DEVICE_ICON[device.type]} />
+                  </span>
+                  <span className="network-text">
+                    <span className="device-name">{device.name}</span>
+                    <span className="device-meta">
+                      {DEVICE_TYPE_LABELS[device.type]}
+                      {device.address ? ` · ${device.address}` : ""}
+                    </span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          )}
+        </fieldset>
+
+        {selected && (
+          <>
+            <label className="field">
+              Name
+              <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Bedroom motion light" />
+            </label>
+            <label className="field">
+              Room
+              <select value={roomId} onChange={(e) => setRoomId(e.target.value)}>
+                {rooms.map((room) => (
+                  <option key={room.id} value={room.id}>
+                    {room.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </>
+        )}
+
         {errorMessage && (
           <div className="banner" role="alert">
             {errorMessage}
@@ -63,7 +125,7 @@ export function AddDeviceDialog({
           <button type="button" className="btn btn-ghost" onClick={onCancel}>
             Cancel
           </button>
-          <button type="submit" className="btn btn-primary" disabled={isSaving}>
+          <button type="submit" className="btn btn-primary" disabled={isSaving || !selected}>
             {isSaving ? "Adding…" : "Add device"}
           </button>
         </div>

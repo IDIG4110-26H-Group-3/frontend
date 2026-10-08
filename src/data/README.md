@@ -149,15 +149,40 @@ Login request and response:
 > the whole `GET /devices` call fail in the UI. Add new types to `KNOWN_TYPES`
 > in `DeviceDto.ts` and `DeviceType` in `domain/Device.ts` first.
 
+#### Devices available on the network
+
+`GET /devices/available` lists the devices and sensors the backend can see on
+the home network that **aren't registered yet**. The "Add device" dialog loads
+this list each time it opens, and again when the user clicks Refresh.
+
+```json
+{ "networkId": "a4:c1:38:2f:01:9e", "name": "Aqara water leak sensor", "type": "WATER_LEAK_SENSOR", "address": "192.168.1.41" }
+```
+
+| Field | Meaning |
+| --- | --- |
+| `networkId` | Stable, unique id of the physical device (MAC address, emulator id, …). Sent back when registering it. |
+| `name` | What the device calls itself. Suggested as the default name, but the user can change it. |
+| `type` | Same values as `Device.type`. Devices with an unknown type are **hidden from the list**, not treated as an error. |
+| `address` | Optional network address, shown to tell identical devices apart. `null` if unknown. |
+
 Requests:
 
 ```json
 // POST /devices → 201 with the created Device
-{ "name": "Garage smoke detector", "type": "SMOKE_GAS_DETECTOR", "roomId": "garage" }
+// The backend takes `type` from the network device, so it isn't sent.
+{ "networkId": "a4:c1:38:2f:01:9e", "name": "Kitchen leak sensor", "roomId": "kitchen" }
 
 // PATCH /devices/{id} → 200 with the updated Device (all fields optional)
 { "enabled": false }
 ```
+
+- If `networkId` is unknown or already registered, reply **422** with a
+  message. The message is shown in the dialog.
+- Once a device is registered, leave it out of `/devices/available`. After
+  `DELETE /devices/{id}` it should be listed again.
+- Register the `/devices/available` route before `/devices/{id}`, so
+  `available` isn't read as a device id.
 
 ### Rules – `RuleDto.ts`
 
@@ -243,6 +268,7 @@ The full contract with status codes is in [`docs/API_CONTRACT.md`](../../docs/AP
 | GET | `/house/activity?limit=N` | – | `ActivityEntry[]` | `HouseApi.getActivity` |
 | GET | `/rooms` | – | `Room[]` | `DeviceApi.getRooms` |
 | GET | `/devices` | – | `Device[]` | `DeviceApi.getDevices` |
+| GET | `/devices/available` | – | `AvailableDevice[]` | `DeviceApi.getAvailableDevices` |
 | POST | `/devices` | `CreateDeviceRequest` | `Device` | `DeviceApi.createDevice` |
 | PATCH | `/devices/{id}` | `UpdateDeviceRequest` | `Device` | `DeviceApi.updateDevice` |
 | DELETE | `/devices/{id}` | – | 204 | `DeviceApi.deleteDevice` |
@@ -417,7 +443,9 @@ With `VITE_USE_MOCK=true` (the default) the frontend runs against an emulated
 backend in the browser:
 
 - `MockDatabase.ts` holds sample data, **stored in DTO format**. It's a good
-  reference for realistic payloads.
+  reference for realistic payloads. `networkDevices` emulates the devices
+  found on the network: four sensors are available to add. Registering one
+  removes it from the list, and deleting the device puts it back.
 - `MockApis.ts` implements the same `XxxApi` interfaces as the HTTP classes,
   with about 250 ms of fake latency. Sign in with any email and the password
   `demo1234`.

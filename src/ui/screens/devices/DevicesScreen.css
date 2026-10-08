@@ -13,3 +13,18 @@
 .device-foot { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--ink-soft); }
 .device-foot .low { color: var(--danger); font-weight: 700; }
 .device-foot .remove { margin-left: auto; }
+
+/* ===== Add device dialog: devices found on the network ===== */
+.network-field { border: none; margin: 0 0 14px; padding: 0; min-width: 0; }
+/* float lets the legend take part in normal layout so flex works across browsers */
+.network-head { float: left; width: 100%; padding: 0; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; font-weight: 600; }
+.network-head + * { clear: both; }
+.network-list { display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow-y: auto; }
+.network-item { display: flex; align-items: center; gap: 10px; padding: 9px 11px; border: 1px solid rgba(58, 46, 37, 0.18); border-radius: var(--radius-sm); cursor: pointer; }
+.network-item:hover { background: var(--cream); }
+.network-item.selected { border-color: var(--ink); background: var(--cream-dim); }
+.network-item input { margin: 0; accent-color: var(--ink); }
+.network-item .device-icon { width: 28px; height: 28px; flex: 0 0 28px; }
+.network-text { display: flex; flex-direction: column; min-width: 0; }
+.network-text .device-meta { overflow-wrap: anywhere; }
+.network-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; padding: 18px 12px; font-size: 12.5px; color: var(--ink-soft); background: var(--cream); border-radius: var(--radius-sm); }

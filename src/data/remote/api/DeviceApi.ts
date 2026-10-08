@@ -1,4 +1,10 @@
-import type { CreateDeviceRequest, DeviceDto, RoomDto, UpdateDeviceRequest } from "../../model/dto/DeviceDto";
+import type {
+  AvailableDeviceDto,
+  CreateDeviceRequest,
+  DeviceDto,
+  RoomDto,
+  UpdateDeviceRequest,
+} from "../../model/dto/DeviceDto";
 import type { HttpClient } from "../HttpClient";
 import { ApiEndpoints } from "../config/ApiEndpoints";
 
@@ -22,9 +28,16 @@ export interface DeviceApi {
   getDevices(): Promise<DeviceDto[]>;
 
   /**
-   * Registers a new device.
+   * Fetches the devices found on the network that aren't registered yet.
    *
-   * @param request - Name, type and room of the device.
+   * @returns Unregistered devices. Registered ones must not be included.
+   */
+  getAvailableDevices(): Promise<AvailableDeviceDto[]>;
+
+  /**
+   * Registers a device found on the network.
+   *
+   * @param request - Which network device, plus its name and room.
    * @returns The created device, with the id the backend gave it.
    */
   createDevice(request: CreateDeviceRequest): Promise<DeviceDto>;
@@ -59,6 +72,11 @@ export class HttpDeviceApi implements DeviceApi {
   /** Sends `GET /devices`. See {@link DeviceApi.getDevices}. */
   getDevices() {
     return this.http.get<DeviceDto[]>(ApiEndpoints.DEVICES);
+  }
+
+  /** Sends `GET /devices/available`. See {@link DeviceApi.getAvailableDevices}. */
+  getAvailableDevices() {
+    return this.http.get<AvailableDeviceDto[]>(ApiEndpoints.DEVICES_AVAILABLE);
   }
 
   /** Sends `POST /devices`. See {@link DeviceApi.createDevice}. */

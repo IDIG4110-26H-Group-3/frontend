@@ -1,4 +1,4 @@
-import type { Device, NewDevice } from "@/data/model/domain/Device";
+import type { AvailableDevice, Device, NewDevice } from "@/data/model/domain/Device";
 import type { Room } from "@/data/model/domain/Room";
 import type { DeviceRepository } from "@/data/repository/DeviceRepository";
 import { ViewModel } from "./base/ViewModel";
@@ -16,6 +16,10 @@ export interface DevicesUiState {
   actionError: string | null;
   isAddDialogOpen: boolean;
   isSaving: boolean;
+  /** Unregistered devices found on the network, shown in the add dialog. */
+  availableDevices: AvailableDevice[];
+  isLoadingAvailable: boolean;
+  availableError: string | null;
 }
 
 export interface DeviceGroup {
@@ -36,6 +40,9 @@ export class DevicesViewModel extends ViewModel<DevicesUiState> {
       actionError: null,
       isAddDialogOpen: false,
       isSaving: false,
+      availableDevices: [],
+      isLoadingAvailable: false,
+      availableError: null,
     });
   }
 
@@ -114,15 +121,32 @@ export class DevicesViewModel extends ViewModel<DevicesUiState> {
     }));
   }
 
+  /** Opens the add dialog and scans the network for devices to add. */
   openAddDialog(): void {
     this.update((s) => ({ ...s, isAddDialogOpen: true, actionError: null }));
+    void this.loadAvailableDevices();
   }
 
   closeAddDialog(): void {
     this.update((s) => ({ ...s, isAddDialogOpen: false }));
   }
 
+  /** Fetches the unregistered devices on the network. Also used by the dialog's refresh button. */
+  async loadAvailableDevices(): Promise<void> {
+    this.update((s) => ({ ...s, isLoadingAvailable: true, availableError: null }));
+    const result = await this.repo.getAvailableDevices();
+    this.update((s) =>
+      result.ok
+        ? { ...s, isLoadingAvailable: false, availableDevices: result.value }
+        : { ...s, isLoadingAvailable: false, availableError: `Couldn't search the network. ${result.error.userMessage}` },
+    );
+  }
+
   async addDevice(input: NewDevice): Promise<void> {
+    if (!input.networkId) {
+      this.update((s) => ({ ...s, actionError: "Pick a device from the list." }));
+      return;
+    }
     if (!input.name.trim()) {
       this.update((s) => ({ ...s, actionError: "Give the device a name." }));
       return;
@@ -136,6 +160,7 @@ export class DevicesViewModel extends ViewModel<DevicesUiState> {
             isSaving: false,
             isAddDialogOpen: false,
             devices: s.devices.some((d) => d.id === result.value.id) ? s.devices : [...s.devices, result.value],
+            availableDevices: s.availableDevices.filter((d) => d.networkId !== input.networkId),
           }
         : { ...s, isSaving: false, actionError: `Couldn't add the device. ${result.error.userMessage}` },
     );

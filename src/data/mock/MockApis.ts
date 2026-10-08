@@ -121,21 +121,32 @@ export class MockDeviceApi implements DeviceApi {
     return copy(this.db.devices);
   }
 
+  /** @returns Network devices that aren't registered yet. */
+  async getAvailableDevices() {
+    await delay(600); // A network scan takes a moment.
+    return copy(this.db.networkDevices.filter((n) => n.deviceId === null).map(({ deviceId: _, ...dto }) => dto));
+  }
+
   /**
-   * Adds a device that is online, switched on and at 100 % battery, and
-   * pushes `DEVICE_UPDATED`.
+   * Registers a network device as online, switched on and at 100 % battery,
+   * and pushes `DEVICE_UPDATED`. The type comes from the network device.
    *
-   * @param request - Name, type and room.
+   * @param request - Network id, name and room.
    * @returns The created device.
-   * @throws {@link AppError} `VALIDATION` when the name is empty.
+   * @throws {@link AppError} `VALIDATION` when the name is empty or the
+   * network device is unknown or already registered.
    */
   async createDevice(request: CreateDeviceRequest) {
     await delay();
     if (!request.name) throw new AppError("VALIDATION", "Give the device a name.", 400);
+    const networkDevice = this.db.networkDevices.find((n) => n.networkId === request.networkId);
+    if (!networkDevice || networkDevice.deviceId !== null) {
+      throw new AppError("VALIDATION", "That device is no longer available on the network.", 400);
+    }
     const device = {
       id: `d${this.db.nextId++}`,
       name: request.name,
-      type: request.type,
+      type: networkDevice.type,
       roomId: request.roomId,
       online: true,
       enabled: true,
@@ -144,6 +155,7 @@ export class MockDeviceApi implements DeviceApi {
       lastSeen: new Date().toISOString(),
     };
     this.db.devices.push(device);
+    networkDevice.deviceId = device.id;
     this.realtime.emit({ type: "DEVICE_UPDATED", payload: device });
     return copy(device);
   }
@@ -171,7 +183,8 @@ export class MockDeviceApi implements DeviceApi {
   }
 
   /**
-   * Removes the device and pushes `DEVICE_REMOVED`.
+   * Removes the device and pushes `DEVICE_REMOVED`. A device added from the
+   * network list becomes available again.
    *
    * @param id - Device id.
    * @throws {@link AppError} `NOT_FOUND` for an unknown id.
@@ -181,6 +194,8 @@ export class MockDeviceApi implements DeviceApi {
     const index = this.db.devices.findIndex((d) => d.id === id);
     if (index < 0) notFound("Device");
     this.db.devices.splice(index, 1);
+    const networkDevice = this.db.networkDevices.find((n) => n.deviceId === id);
+    if (networkDevice) networkDevice.deviceId = null;
     this.realtime.emit({ type: "DEVICE_REMOVED", payload: { id } });
   }
 }

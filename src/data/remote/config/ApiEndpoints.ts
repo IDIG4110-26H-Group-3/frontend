@@ -16,6 +16,7 @@ export const ApiEndpoints = {
 
   ROOMS: "/rooms",
   DEVICES: "/devices",
+  DEVICES_AVAILABLE: "/devices/available",
   /**
    * @param id - Device id. It is URL-encoded.
    * @returns `/devices/{id}`

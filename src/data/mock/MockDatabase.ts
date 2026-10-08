@@ -1,5 +1,5 @@
 import type { AlertDto, NotificationChannelDto } from "../model/dto/AlertDto";
-import type { DeviceDto, RoomDto } from "../model/dto/DeviceDto";
+import type { AvailableDeviceDto, DeviceDto, RoomDto } from "../model/dto/DeviceDto";
 import type { ActivityEntryDto, HouseStatusDto } from "../model/dto/HouseDto";
 import type { RuleDto } from "../model/dto/RuleDto";
 import type { UserDto } from "../model/dto/UserDto";
@@ -17,6 +17,11 @@ export interface MockDatabase {
   house: HouseStatusDto;
   rooms: RoomDto[];
   devices: DeviceDto[];
+  /**
+   * Devices on the emulated network. `deviceId` points to the registered
+   * device, or is `null` while the device is still available to add.
+   */
+  networkDevices: Array<AvailableDeviceDto & { deviceId: string | null }>;
   rules: RuleDto[];
   alerts: AlertDto[];
   channels: NotificationChannelDto[];
@@ -59,6 +64,12 @@ export function createMockDatabase(): MockDatabase {
       { id: "d8", name: "Living room climate", type: "CLIMATE_SENSOR", roomId: "living", online: true, enabled: true, batteryLevel: null, stateText: "22.1 °C · 38 %", lastSeen: minutesAgo(1) },
       { id: "d9", name: "Hallway motion light", type: "MOTION_LIGHT", roomId: "hallway", online: true, enabled: true, batteryLevel: 18, stateText: "Motion 12 min ago", lastSeen: minutesAgo(12) },
       { id: "d10", name: "Hallway smoke & gas", type: "SMOKE_GAS_DETECTOR", roomId: "hallway", online: true, enabled: true, batteryLevel: 88, stateText: "Normal", lastSeen: minutesAgo(1) },
+    ],
+    networkDevices: [
+      { networkId: "a4:c1:38:2f:01:9e", name: "Aqara water leak sensor", type: "WATER_LEAK_SENSOR", address: "192.168.1.41", deviceId: null },
+      { networkId: "a4:c1:38:2f:07:3b", name: "Aqara motion light", type: "MOTION_LIGHT", address: "192.168.1.42", deviceId: null },
+      { networkId: "b8:27:eb:10:44:c2", name: "Reolink indoor camera", type: "CAMERA", address: "192.168.1.57", deviceId: null },
+      { networkId: "00:17:88:6a:2d:f0", name: "Netatmo climate sensor", type: "CLIMATE_SENSOR", address: null, deviceId: null },
     ],
     rules: [
       { id: "r1", trigger: "Smoke detected", actions: ["Unlock all exits", "Notify fire department"], enabled: true, kind: "PREDEFINED", priority: "CRITICAL" },

@@ -1,6 +1,6 @@
-import type { Device, NewDevice } from "../model/domain/Device";
+import type { AvailableDevice, Device, NewDevice } from "../model/domain/Device";
 import type { Room } from "../model/domain/Room";
-import { toCreateDeviceRequest, toDevice, toRoom } from "../model/dto/DeviceDto";
+import { toAvailableDevice, toCreateDeviceRequest, toDevice, toRoom } from "../model/dto/DeviceDto";
 import type { DeviceApi } from "../remote/api/DeviceApi";
 import type { RealtimeSource } from "../remote/RealtimeClient";
 import { runCatching, type Result } from "@/util/Result";
@@ -45,9 +45,21 @@ export class DeviceRepository {
   }
 
   /**
-   * Registers a new device.
+   * Loads the devices found on the network that aren't registered yet.
    *
-   * @param input - Name, type and room from the "Add device" form.
+   * @returns Devices the user can add. Devices of a type the app doesn't
+   * support are left out.
+   */
+  getAvailableDevices(): Promise<Result<AvailableDevice[]>> {
+    return runCatching(async () =>
+      (await this.api.getAvailableDevices()).map(toAvailableDevice).filter((d): d is AvailableDevice => d !== null),
+    );
+  }
+
+  /**
+   * Registers a device found on the network.
+   *
+   * @param input - The picked network device, plus the name and room from the "Add device" form.
    * @returns The created device.
    */
   addDevice(input: NewDevice): Promise<Result<Device>> {

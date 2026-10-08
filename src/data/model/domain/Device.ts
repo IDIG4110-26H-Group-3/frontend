@@ -30,10 +30,22 @@ export interface Device {
   lastSeen: Date;
 }
 
-/** Input when the user registers a new device from the UI. */
-export interface NewDevice {
+/** A device the backend found on the network that isn't registered yet. */
+export interface AvailableDevice {
+  /** The backend's id for the physical device, e.g. its MAC address or emulator id. */
+  networkId: string;
+  /** Name the device reports. Suggested as the default name. */
   name: string;
   type: DeviceType;
+  /** Network address, to tell identical devices apart. `null` if unknown. */
+  address: string | null;
+}
+
+/** Input when the user registers a device picked from the network list. */
+export interface NewDevice {
+  /** Which {@link AvailableDevice} to register. */
+  networkId: string;
+  name: string;
   roomId: string;
 }
 

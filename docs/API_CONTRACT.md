@@ -42,17 +42,50 @@ The TypeScript source of truth for every shape is in `src/data/model/dto/`.
 
 ## Rooms and devices
 
-| Method | Path            | Body                          | Response |
-| ------ | --------------- | ----------------------------- | -------- |
-| GET    | `/rooms`        | –                             | `Room[]` |
-| GET    | `/devices`      | –                             | `Device[]` |
-| POST   | `/devices`      | `{ name, type, roomId }`      | `Device` (201) |
-| PATCH  | `/devices/{id}` | `{ enabled?, name?, roomId? }`| `Device` |
-| DELETE | `/devices/{id}` | –                             | `204` |
+| Method | Path                 | Body                            | Response |
+| ------ | -------------------- | ------------------------------- | -------- |
+| GET    | `/rooms`             | –                               | `Room[]` |
+| GET    | `/devices`           | –                               | `Device[]` |
+| GET    | `/devices/available` | –                               | `AvailableDevice[]` |
+| POST   | `/devices`           | `{ networkId, name, roomId }`   | `Device` (201) |
+| PATCH  | `/devices/{id}`      | `{ enabled?, name?, roomId? }`  | `Device` |
+| DELETE | `/devices/{id}`      | –                               | `204` |
 
 `Room`: `{ id, name }`
 `Device`: `{ id, name, type, roomId, online, enabled, batteryLevel (0–100 or null), stateText, lastSeen }`
+`AvailableDevice`: `{ networkId, name, type, address (or null) }`
 `type`: `SMOKE_GAS_DETECTOR | WATER_LEAK_SENSOR | SMART_LOCK | MOTION_LIGHT | CLIMATE_SENSOR | CAMERA`
+
+### Adding devices from the network
+
+The backend keeps track of the devices and sensors it can see on the home
+network. `GET /devices/available` returns the ones that are **not registered
+yet**; the "Add device" dialog lists them and the user picks one.
+
+```json
+[
+  { "networkId": "a4:c1:38:2f:01:9e", "name": "Aqara water leak sensor", "type": "WATER_LEAK_SENSOR", "address": "192.168.1.41" },
+  { "networkId": "00:17:88:6a:2d:f0", "name": "Netatmo climate sensor", "type": "CLIMATE_SENSOR", "address": null }
+]
+```
+
+- `networkId`: stable id of the physical device (MAC address, emulator id, …).
+  It is sent back in `POST /devices`, so it must be unique and URL-safe.
+- `name`: what the device calls itself. Shown in the list and suggested as the
+  default name.
+- `address`: optional, shown to tell two identical devices apart.
+- Devices with a `type` the frontend doesn't know are hidden (not an error).
+- This call may take a moment (the frontend waits up to the normal request
+  timeout, 8 s). Return what is known so far rather than blocking on a long scan.
+
+`POST /devices` with `{ "networkId": "a4:c1:…", "name": "Kitchen leak sensor", "roomId": "kitchen" }`
+registers it. The backend takes `type` from the network device. Reply **422**
+with a message if the `networkId` is unknown or already registered. After that
+the device must no longer appear in `/devices/available`. After a
+`DELETE /devices/{id}` it should show up there again.
+
+Register `/devices/available` before `/devices/{id}` in the router, so
+`available` isn't read as a device id.
 
 `stateText` is a short display string the backend builds from the latest
 reading ("Locked", "21.4 °C · 41 %", "Motion 2 min ago"). PATCH on an offline

@@ -80,8 +80,12 @@ export function DevicesScreen() {
       {state.isAddDialogOpen && (
         <AddDeviceDialog
           rooms={state.rooms}
+          availableDevices={state.availableDevices}
+          isLoadingAvailable={state.isLoadingAvailable}
+          availableError={state.availableError}
           isSaving={state.isSaving}
           errorMessage={state.actionError}
+          onRefresh={() => void viewModel.loadAvailableDevices()}
           onCancel={() => viewModel.closeAddDialog()}
           onSubmit={(input) => void viewModel.addDevice(input)}
         />

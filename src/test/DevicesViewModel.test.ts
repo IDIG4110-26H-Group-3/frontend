@@ -9,7 +9,11 @@ function fakeApi(overrides: Partial<DeviceApi> = {}): DeviceApi {
   return {
     getRooms: async () => [{ id: "front", name: "Front entrance" }, { id: "kitchen", name: "Kitchen" }],
     getDevices: async () => [deviceDto(), deviceDto({ id: "d2", name: "Smoke", type: "SMOKE_GAS_DETECTOR", roomId: "kitchen", online: false })],
-    createDevice: async (r) => deviceDto({ id: "new", ...r }),
+    getAvailableDevices: async () => [
+      { networkId: "net-1", name: "Aqara water leak sensor", type: "WATER_LEAK_SENSOR", address: "192.168.1.41" },
+      { networkId: "net-2", name: "Smart TV", type: "MEDIA_PLAYER", address: null },
+    ],
+    createDevice: async (r) => deviceDto({ id: "new", name: r.name, roomId: r.roomId, type: "WATER_LEAK_SENSOR" }),
     updateDevice: async (id, r) => deviceDto({ id, ...r }),
     deleteDevice: async () => undefined,
     ...overrides,
@@ -62,6 +66,61 @@ describe("DevicesViewModel", () => {
 
     vm.clear();
     expect(realtime.listenerCount).toBe(0);
+  });
+
+  it("scans the network when the add dialog opens and skips unsupported types", async () => {
+    const vm = new DevicesViewModel(new DeviceRepository(fakeApi(), new FakeRealtime()));
+    vm.start();
+    await flush();
+
+    vm.openAddDialog();
+    expect(vm.uiState.value.isLoadingAvailable).toBe(true);
+    await flush();
+    expect(vm.uiState.value.isLoadingAvailable).toBe(false);
+    expect(vm.uiState.value.availableDevices.map((d) => d.networkId)).toEqual(["net-1"]);
+  });
+
+  it("shows an error in the dialog when the network scan fails", async () => {
+    const api = fakeApi({
+      getAvailableDevices: async () => {
+        throw new AppError("NETWORK", "down");
+      },
+    });
+    const vm = new DevicesViewModel(new DeviceRepository(api, new FakeRealtime()));
+    vm.start();
+    await flush();
+    vm.openAddDialog();
+    await flush();
+    expect(vm.uiState.value.availableError).toContain("Couldn't search the network");
+  });
+
+  it("registers a picked network device and removes it from the available list", async () => {
+    let sent: unknown = null;
+    const api = fakeApi({
+      createDevice: async (r) => {
+        sent = r;
+        return deviceDto({ id: "new", name: r.name, roomId: r.roomId, type: "WATER_LEAK_SENSOR" });
+      },
+    });
+    const vm = new DevicesViewModel(new DeviceRepository(api, new FakeRealtime()));
+    vm.start();
+    await flush();
+    vm.openAddDialog();
+    await flush();
+
+    await vm.addDevice({ networkId: "net-1", name: "  Kitchen leak  ", roomId: "kitchen" });
+    expect(sent).toEqual({ networkId: "net-1", name: "Kitchen leak", roomId: "kitchen" });
+    expect(vm.uiState.value.isAddDialogOpen).toBe(false);
+    expect(vm.uiState.value.devices.some((d) => d.id === "new")).toBe(true);
+    expect(vm.uiState.value.availableDevices).toHaveLength(0);
+  });
+
+  it("refuses to add without a picked network device", async () => {
+    const vm = new DevicesViewModel(new DeviceRepository(fakeApi(), new FakeRealtime()));
+    vm.start();
+    await flush();
+    await vm.addDevice({ networkId: "", name: "Leak", roomId: "kitchen" });
+    expect(vm.uiState.value.actionError).toBe("Pick a device from the list.");
   });
 
   it("filters by room and offline state", async () => {

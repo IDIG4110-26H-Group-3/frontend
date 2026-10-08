@@ -1,4 +1,4 @@
-import type { Device, DeviceType, NewDevice } from "../domain/Device";
+import type { AvailableDevice, Device, DeviceType, NewDevice } from "../domain/Device";
 import type { Room } from "../domain/Room";
 
 /** JSON shape sent by the backend. Dates are ISO-8601 strings. */
@@ -20,10 +20,21 @@ export interface RoomDto {
   name: string;
 }
 
-/** Body of `POST /devices`. */
-export interface CreateDeviceRequest {
+/** Unregistered device found on the network, from `GET /devices/available`. */
+export interface AvailableDeviceDto {
+  networkId: string;
   name: string;
-  type: DeviceType;
+  type: string;
+  address: string | null;
+}
+
+/**
+ * Body of `POST /devices`. The backend looks up the device type from
+ * `networkId`, so the frontend doesn't send it.
+ */
+export interface CreateDeviceRequest {
+  networkId: string;
+  name: string;
   roomId: string;
 }
 
@@ -80,11 +91,24 @@ export function toRoom(dto: RoomDto): Room {
 }
 
 /**
- * Builds the request body for registering a new device.
+ * Converts a device found on the network into the domain model.
  *
- * @param input - What the user entered in the "Add device" form.
+ * @param dto - Available device JSON from the backend.
+ * @returns The device, or `null` if its type isn't one the app supports.
+ * Unlike {@link toDevice} this doesn't throw, because the network can contain
+ * devices the app doesn't support, and they shouldn't hide the rest of the list.
+ */
+export function toAvailableDevice(dto: AvailableDeviceDto): AvailableDevice | null {
+  if (!KNOWN_TYPES.includes(dto.type as DeviceType)) return null;
+  return { networkId: dto.networkId, name: dto.name, type: dto.type as DeviceType, address: dto.address };
+}
+
+/**
+ * Builds the request body for registering a device.
+ *
+ * @param input - The picked network device, plus the name and room entered in the "Add device" form.
  * @returns Body for `POST /devices`, with the name trimmed.
  */
 export function toCreateDeviceRequest(input: NewDevice): CreateDeviceRequest {
-  return { name: input.name.trim(), type: input.type, roomId: input.roomId };
+  return { networkId: input.networkId, name: input.name.trim(), roomId: input.roomId };
 }
