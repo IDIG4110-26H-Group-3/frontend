@@ -36,6 +36,16 @@ export class DeviceRepository {
   }
 
   /**
+   * Creates a room.
+   *
+   * @param name - Room name. Surrounding spaces are removed.
+   * @returns The created room.
+   */
+  createRoom(name: string): Promise<Result<Room>> {
+    return runCatching(async () => toRoom(await this.api.createRoom({ name: name.trim() })));
+  }
+
+  /**
    * Loads all devices.
    *
    * @returns All devices. Fails if any device has an unknown type.

@@ -1,6 +1,7 @@
 import type {
   AvailableDeviceDto,
   CreateDeviceRequest,
+  CreateRoomRequest,
   DeviceDto,
   RoomDto,
   UpdateDeviceRequest,
@@ -19,6 +20,14 @@ export interface DeviceApi {
    * @returns All rooms.
    */
   getRooms(): Promise<RoomDto[]>;
+
+  /**
+   * Creates a room.
+   *
+   * @param request - Name of the new room.
+   * @returns The created room, with the id the backend gave it.
+   */
+  createRoom(request: CreateRoomRequest): Promise<RoomDto>;
 
   /**
    * Fetches all registered devices.
@@ -67,6 +76,11 @@ export class HttpDeviceApi implements DeviceApi {
   /** Sends `GET /rooms`. See {@link DeviceApi.getRooms}. */
   getRooms() {
     return this.http.get<RoomDto[]>(ApiEndpoints.ROOMS);
+  }
+
+  /** Sends `POST /rooms`. See {@link DeviceApi.createRoom}. */
+  createRoom(request: CreateRoomRequest) {
+    return this.http.post<RoomDto>(ApiEndpoints.ROOMS, request);
   }
 
   /** Sends `GET /devices`. See {@link DeviceApi.getDevices}. */

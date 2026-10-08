@@ -184,6 +184,27 @@ Requests:
 - Register the `/devices/available` route before `/devices/{id}`, so
   `available` isn't read as a device id.
 
+#### Creating rooms
+
+In the dialog the user can also type a **new room name** instead of picking an
+existing room. The frontend then creates the room first and registers the
+device in it:
+
+```json
+// 1. POST /rooms → 201 with the created Room (the backend picks the id)
+{ "name": "Bedroom" }
+
+// 2. POST /devices, using the new room's id
+{ "networkId": "a4:c1:38:2f:01:9e", "name": "Bedroom leak sensor", "roomId": "room-7" }
+```
+
+- Reply **422** with a message for an empty or duplicate room name
+  (case-insensitive). The message is shown in the dialog.
+- If the typed name matches an existing room, the frontend uses that room and
+  doesn't call `POST /rooms`.
+- If step 2 fails, the room still exists. The dialog stays open, and a retry
+  reuses the room instead of creating a second one.
+
 ### Rules – `RuleDto.ts`
 
 ```json
@@ -267,6 +288,7 @@ The full contract with status codes is in [`docs/API_CONTRACT.md`](../../docs/AP
 | PUT | `/house/mode` | `{ mode }` | `HouseStatus` | `HouseApi.setMode` |
 | GET | `/house/activity?limit=N` | – | `ActivityEntry[]` | `HouseApi.getActivity` |
 | GET | `/rooms` | – | `Room[]` | `DeviceApi.getRooms` |
+| POST | `/rooms` | `{ name }` | `Room` | `DeviceApi.createRoom` |
 | GET | `/devices` | – | `Device[]` | `DeviceApi.getDevices` |
 | GET | `/devices/available` | – | `AvailableDevice[]` | `DeviceApi.getAvailableDevices` |
 | POST | `/devices` | `CreateDeviceRequest` | `Device` | `DeviceApi.createDevice` |

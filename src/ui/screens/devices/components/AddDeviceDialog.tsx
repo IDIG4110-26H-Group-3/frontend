@@ -1,9 +1,13 @@
 import { useState, type FormEvent } from "react";
-import { DEVICE_TYPE_LABELS, type AvailableDevice, type NewDevice } from "@/data/model/domain/Device";
+import { DEVICE_TYPE_LABELS, type AvailableDevice } from "@/data/model/domain/Device";
 import type { Room } from "@/data/model/domain/Room";
+import type { AddDeviceInput } from "@/viewmodel/DevicesViewModel";
 import { Dialog } from "../../../components/common/Dialog";
 import { Icon } from "../../../components/common/Icon";
 import { DEVICE_ICON } from "../../../components/common/deviceIcon";
+
+/** Select value for the "+ New room…" option. Never sent to the backend. */
+const NEW_ROOM = "__new__";
 
 export function AddDeviceDialog({
   rooms,
@@ -24,11 +28,13 @@ export function AddDeviceDialog({
   errorMessage: string | null;
   onRefresh: () => void;
   onCancel: () => void;
-  onSubmit: (input: NewDevice) => void;
+  onSubmit: (input: AddDeviceInput) => void;
 }) {
   const [networkId, setNetworkId] = useState<string | null>(null);
   const [name, setName] = useState("");
-  const [roomId, setRoomId] = useState(rooms[0]?.id ?? "");
+  const [roomId, setRoomId] = useState(rooms[0]?.id ?? NEW_ROOM);
+  const [newRoomName, setNewRoomName] = useState("");
+  const isNewRoom = roomId === NEW_ROOM;
 
   // A refresh can drop the picked device (e.g. someone else registered it).
   const selected = availableDevices.find((d) => d.networkId === networkId) ?? null;
@@ -40,7 +46,11 @@ export function AddDeviceDialog({
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    onSubmit({ networkId: selected?.networkId ?? "", name, roomId });
+    onSubmit({
+      networkId: selected?.networkId ?? "",
+      name,
+      room: isNewRoom ? { kind: "new", name: newRoomName } : { kind: "existing", roomId },
+    });
   };
 
   return (
@@ -111,8 +121,20 @@ export function AddDeviceDialog({
                     {room.name}
                   </option>
                 ))}
+                <option value={NEW_ROOM}>+ New room…</option>
               </select>
             </label>
+            {isNewRoom && (
+              <label className="field">
+                New room name
+                <input
+                  value={newRoomName}
+                  onChange={(e) => setNewRoomName(e.target.value)}
+                  placeholder="e.g. Bedroom"
+                  autoFocus={rooms.length > 0}
+                />
+              </label>
+            )}
           </>
         )}
 

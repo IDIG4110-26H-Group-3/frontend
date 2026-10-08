@@ -6,7 +6,7 @@ import type { HouseApi } from "../remote/api/HouseApi";
 import type { AnalyticsApi } from "../remote/api/AnalyticsApi";
 import type { RealtimeListener, RealtimeSource } from "../remote/RealtimeClient";
 import type { RealtimeMessageDto } from "../model/dto/RealtimeMessageDto";
-import type { CreateDeviceRequest, UpdateDeviceRequest } from "../model/dto/DeviceDto";
+import type { CreateDeviceRequest, CreateRoomRequest, UpdateDeviceRequest } from "../model/dto/DeviceDto";
 import type { CreateRuleRequest } from "../model/dto/RuleDto";
 import type { LoginRequest } from "../model/dto/UserDto";
 import type { UpdateAlertStatusRequest } from "../model/dto/AlertDto";
@@ -113,6 +113,26 @@ export class MockDeviceApi implements DeviceApi {
   async getRooms() {
     await delay();
     return copy(this.db.rooms);
+  }
+
+  /**
+   * Adds a room.
+   *
+   * @param request - Name of the new room.
+   * @returns The created room.
+   * @throws {@link AppError} `VALIDATION` when the name is empty or a room
+   * with that name already exists.
+   */
+  async createRoom(request: CreateRoomRequest) {
+    await delay();
+    const name = request.name.trim();
+    if (!name) throw new AppError("VALIDATION", "Give the room a name.", 422);
+    if (this.db.rooms.some((r) => r.name.toLowerCase() === name.toLowerCase())) {
+      throw new AppError("VALIDATION", `A room called "${name}" already exists.`, 422);
+    }
+    const room = { id: `room${this.db.nextId++}`, name };
+    this.db.rooms.push(room);
+    return copy(room);
   }
 
   /** @returns All devices in the mock database. */

@@ -22,6 +22,16 @@ export interface DevicesUiState {
   availableError: string | null;
 }
 
+/** Room picked in the add dialog: an existing one, or the name of a new one. */
+export type RoomChoice = { kind: "existing"; roomId: string } | { kind: "new"; name: string };
+
+/** What the add dialog submits. */
+export interface AddDeviceInput {
+  networkId: string;
+  name: string;
+  room: RoomChoice;
+}
+
 export interface DeviceGroup {
   room: Room;
   devices: Device[];
@@ -142,7 +152,12 @@ export class DevicesViewModel extends ViewModel<DevicesUiState> {
     );
   }
 
-  async addDevice(input: NewDevice): Promise<void> {
+  /**
+   * Registers the picked network device. When the user typed a new room
+   * name, the room is created first, unless a room with that name already
+   * exists (case-insensitive), in which case that room is used.
+   */
+  async addDevice(input: AddDeviceInput): Promise<void> {
     if (!input.networkId) {
       this.update((s) => ({ ...s, actionError: "Pick a device from the list." }));
       return;
@@ -151,8 +166,17 @@ export class DevicesViewModel extends ViewModel<DevicesUiState> {
       this.update((s) => ({ ...s, actionError: "Give the device a name." }));
       return;
     }
+    if (input.room.kind === "new" && !input.room.name.trim()) {
+      this.update((s) => ({ ...s, actionError: "Give the room a name." }));
+      return;
+    }
     this.update((s) => ({ ...s, isSaving: true, actionError: null }));
-    const result = await this.repo.addDevice(input);
+
+    const roomId = await this.resolveRoomId(input.room);
+    if (roomId === null) return;
+
+    const device: NewDevice = { networkId: input.networkId, name: input.name, roomId };
+    const result = await this.repo.addDevice(device);
     this.update((s) =>
       result.ok
         ? {
@@ -164,6 +188,23 @@ export class DevicesViewModel extends ViewModel<DevicesUiState> {
           }
         : { ...s, isSaving: false, actionError: `Couldn't add the device. ${result.error.userMessage}` },
     );
+  }
+
+  /** Returns the id to put the device in, creating the room if needed. `null` = failed (error already shown). */
+  private async resolveRoomId(room: RoomChoice): Promise<string | null> {
+    if (room.kind === "existing") return room.roomId;
+
+    const name = room.name.trim();
+    const existing = this.state.rooms.find((r) => r.name.toLowerCase() === name.toLowerCase());
+    if (existing) return existing.id;
+
+    const result = await this.repo.createRoom(name);
+    if (!result.ok) {
+      this.update((s) => ({ ...s, isSaving: false, actionError: `Couldn't create the room. ${result.error.userMessage}` }));
+      return null;
+    }
+    this.update((s) => ({ ...s, rooms: [...s.rooms, result.value] }));
+    return result.value.id;
   }
 
   clearActionError(): void {

@@ -45,6 +45,7 @@ The TypeScript source of truth for every shape is in `src/data/model/dto/`.
 | Method | Path                 | Body                            | Response |
 | ------ | -------------------- | ------------------------------- | -------- |
 | GET    | `/rooms`             | –                               | `Room[]` |
+| POST   | `/rooms`             | `{ name }`                      | `Room` (201) |
 | GET    | `/devices`           | –                               | `Device[]` |
 | GET    | `/devices/available` | –                               | `AvailableDevice[]` |
 | POST   | `/devices`           | `{ networkId, name, roomId }`   | `Device` (201) |
@@ -86,6 +87,18 @@ the device must no longer appear in `/devices/available`. After a
 
 Register `/devices/available` before `/devices/{id}` in the router, so
 `available` isn't read as a device id.
+
+### Creating rooms
+
+In the "Add device" dialog the user can pick an existing room or type a new
+room name. For a new name the frontend first calls `POST /rooms` with
+`{ "name": "Bedroom" }` and then `POST /devices` with the returned `id`.
+
+- The backend creates the room `id`. Any unique string works.
+- Reply **422** with a message for an empty name or a duplicate name
+  (case-insensitive). The message is shown in the dialog.
+- The frontend never creates a room whose name already exists in
+  `GET /rooms`; it reuses that room instead.
 
 `stateText` is a short display string the backend builds from the latest
 reading ("Locked", "21.4 °C · 41 %", "Motion 2 min ago"). PATCH on an offline

@@ -20,6 +20,11 @@ export interface RoomDto {
   name: string;
 }
 
+/** Body of `POST /rooms`. */
+export interface CreateRoomRequest {
+  name: string;
+}
+
 /** Unregistered device found on the network, from `GET /devices/available`. */
 export interface AvailableDeviceDto {
   networkId: string;
