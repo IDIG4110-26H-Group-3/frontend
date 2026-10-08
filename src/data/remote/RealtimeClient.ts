@@ -17,6 +17,13 @@ export interface RealtimeSource {
   subscribe(listener: RealtimeListener): () => void;
 }
 
+/** Realtime updates are unavailable until the backend provides the SSE route. */
+export class DisabledRealtimeSource implements RealtimeSource {
+  subscribe(_listener: RealtimeListener): () => void {
+    return () => {};
+  }
+}
+
 /**
  * Live updates from the backend using Server-Sent Events (GET /stream).
  * One shared connection for the whole app; opened on first subscriber,
