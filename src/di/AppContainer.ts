@@ -2,7 +2,7 @@ import { readApiConfig, type ApiConfig } from "@/data/remote/config/ApiConfig";
 import { ConnectionManager } from "@/data/remote/ConnectionManager";
 import { HttpClient } from "@/data/remote/HttpClient";
 import { TokenStore } from "@/data/remote/TokenStore";
-import { SseRealtimeClient, type RealtimeSource } from "@/data/remote/RealtimeClient";
+import { DisabledRealtimeSource, type RealtimeSource } from "@/data/remote/RealtimeClient";
 import { HttpAuthApi, type AuthApi } from "@/data/remote/api/AuthApi";
 import { HttpDeviceApi, type DeviceApi } from "@/data/remote/api/DeviceApi";
 import { HttpAlertApi, type AlertApi } from "@/data/remote/api/AlertApi";
@@ -76,7 +76,7 @@ export class AppContainer {
       this.connection.state.set({ mode: "EMULATED", baseUrl: "emulated", lastCheckedAt: new Date() });
     } else {
       const http = new HttpClient(this.connection, this.tokens, config.requestTimeoutMs);
-      realtime = new SseRealtimeClient(this.connection, this.tokens);
+      realtime = new DisabledRealtimeSource();
       this.emulator = null;
       apis = {
         auth: new HttpAuthApi(http),

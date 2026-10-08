@@ -32,7 +32,18 @@ VITE_CLOUD_API_URL=            # fill in later when the cloud backend exists
 
 The backend must implement the endpoints in [docs/API_CONTRACT.md](docs/API_CONTRACT.md).
 Nothing else in the frontend needs to change: only the API classes switch
-from `Mock*Api` to `Http*Api` (see `src/di/AppContainer.ts`).
+from `Mock*Api` to `Http*Api` (see `src/di/AppContainer.ts`). After changing
+`.env.local`, restart Vite. With mock mode disabled, the Network panel should
+show `GET /api/health`, `POST /api/auth/login`, and authenticated REST requests
+such as `GET /api/house` and `GET /api/alerts`.
+
+### Realtime updates
+
+The current Kotlin backend does not provide `GET /api/stream`. To avoid an
+endless stream of failed reconnects, the real-backend configuration disables
+SSE subscriptions until that route is implemented. REST requests continue to
+work; live pushed updates are not available in this mode. Demo mode continues
+to use the in-browser realtime emulator.
 
 ### Local first, cloud as fallback (edge-cloud hybrid)
 
@@ -56,8 +67,8 @@ the sidebar. Repositories and ViewModels never know which backend answered.
   backend. When the frontend is hosted in the cloud over HTTPS, the local
   server also needs HTTPS (or serve the frontend from the local server when at
   home). For the prototype on NTNU's network, plain HTTP for both is fine.
-- **SSE token**: `EventSource` can't send headers, so `/stream` must accept
-  `?token=`.
+- **SSE token** (when realtime support is implemented): `EventSource` can't
+  send headers, so `/stream` must accept `?token=`.
 
 ## Architecture: MVVM, same layers as IHost
 
@@ -67,7 +78,8 @@ View (ui/)  ──observes──▶  ViewModel (viewmodel/)  ──calls──�
                                                     ┌────────────────┼────────────────┐
                                                     ▼                ▼                ▼
                                              Http*Api (REST)   RealtimeSource   Mock*Api (demo)
-                                                    │            (SSE /stream)
+                                                    │       (disabled for real backend;
+                                                    │        emulator in demo mode)
                                              ConnectionManager
                                              ├─ LOCAL: SkyHigh server (same network as sensors)
                                              └─ CLOUD: remote backend (later)
@@ -101,8 +113,9 @@ Rules the team should keep:
   whole app.
 
 Improvements over IHost: repositories are injected instead of created inside
-ViewModels (easy to fake in tests), ViewModels stay small and per-screen, and
-data arrives live through a realtime stream instead of only request/response.
+ViewModels (easy to fake in tests) and ViewModels stay small and per-screen.
+The demo backend supplies emulated realtime updates; real-backend updates await
+implementation of the `/api/stream` endpoint.
 
 ## Folder structure
 
@@ -139,7 +152,7 @@ src/
 | Requirement (report §5)                              | Where                                        |
 | ---------------------------------------------------- | -------------------------------------------- |
 | Register/remove/configure devices without restart    | Devices screen, `DevicesViewModel`           |
-| Real-time alerts, acknowledge/dismiss                | Alerts screen, realtime stream               |
+| Alerts, acknowledge/dismiss                         | Alerts screen; REST reads, live updates pending SSE |
 | Multiple notification channels                       | Alerts screen → Notification channels        |
 | Rule engine, predefined + custom rules               | Rules screen (rules execute in the backend)  |
 | Remote monitoring and control, secure authorization  | Login, token, local/cloud switching          |
